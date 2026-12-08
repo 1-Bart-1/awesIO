@@ -443,6 +443,11 @@ def test_a_tether_may_say_how_it_is_placed(beam):
     assert_valid(beam)
 
 
+def test_a_tether_placed_by_another_init_column_leaves_this_one_null(beam):
+    set_column(beam["tethers"], "init_tether_force", None, "N")
+    assert_valid(beam)
+
+
 def test_a_wing_may_name_the_body_it_moves_with(beam):
     set_column(beam["wings"], "body", first_body(beam), unit="-")
     assert_valid(beam)

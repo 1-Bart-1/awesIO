@@ -78,7 +78,7 @@ A segment, a tube and a wing's canopy may name a material of the system in their
 Where a tether starts
 ---------------------
 
-A tether may say how it is placed. Its optional ``init_stretched_length`` is the length it is placed at: its end that is not held in the world moves along it, with what hangs from that end. ``init_tether_force`` is the tension the placed tether carries, which sets its segments' rest length from that placed length, and ``init_stretch_frac`` gives that rest length as a fraction of the placed length.
+A tether may say how it is placed. Its optional ``init_stretched_length`` is the length it is placed at: its end that is not held in the world moves along it, with what hangs from that end. ``init_tether_force`` is the tension the placed tether carries, which sets its segments' rest length from that placed length, and ``init_stretch_frac`` gives that rest length as a fraction of the placed length. A tether is placed by one of them, so a table whose tethers are placed differently leaves the others null in each row: the V3 beam's main tether gives its stretched length and each bridle line its stretch fraction.
 
 Wings, their stations and their canopy
 ---------------------------------------
