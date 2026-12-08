@@ -1,7 +1,7 @@
 metadata:
   name: ram_air_kite
   description: "A double-skin ram-air kite of two cells: its canopy is a top skin, a bottom skin and three ribs, all faces over shared points, with no body and no tube."
-  note: "Written by a one-off script that is not kept, as the smallest structure showing a double skin, and small enough to edit by hand."
+  note: "Written by hand, as the smallest structure showing a double skin."
   awesIO_version: 0.1.0
   schema: structure_schema.yml
   n_points: 15
@@ -36,8 +36,8 @@ segments:
     - [left_bridle, [left_bottom, control_unit], 3.44093, 0.002, dyneema]
     - [middle_bridle, [middle_bottom, control_unit], 2.8, 0.002, dyneema]
     - [right_bridle, [right_bottom, control_unit], 3.44093, 0.002, dyneema]
-    - [tether_1, [control_unit, tether_middle], 50.0, null, dyneema]
-    - [tether_2, [tether_middle, ground], 50.0, null, dyneema]
+    - [tether_1, [control_unit, tether_middle], 50.0, 0.003, dyneema]
+    - [tether_2, [tether_middle, ground], 50.0, 0.003, dyneema]
 
 spanwise_stations:
   headers: [name, wing, points]

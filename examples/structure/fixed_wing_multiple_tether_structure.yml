@@ -1,7 +1,7 @@
 metadata:
   name: fixed_wing_multiple_tether
   description: "A fixed wing on two tethers: one rigid body carrying the wing's mass, each tether two segments, no canopy."
-  note: "Written by a one-off script that is not kept, as the smallest structure showing a fixed wing, and small enough to edit by hand. The 10 m between the wing joints and the wing's inertia, a uniform plate of that span and the system's area, are chosen here: the system file gives neither."
+  note: "Written by hand, as the smallest structure showing a fixed wing. The 10 m between the wing joints and the wing's inertia, a uniform plate of that span and the system's area, are chosen here: the system file gives neither."
   awesIO_version: 0.1.0
   schema: structure_schema.yml
   n_points: 6
@@ -21,13 +21,13 @@ points:
     - [right_drum, true, null, [0.0, -5.0, 0.0]]
 
 segments:
-  headers: [name, points, rest_length, material]
-  units: ["-", "-", m, "-"]
+  headers: [name, points, rest_length, diameter, material]
+  units: ["-", "-", m, m, "-"]
   data:
-    - [left_tether_1, [left_wing_joint, left_tether_middle], 170.0, dyneema]
-    - [left_tether_2, [left_tether_middle, left_drum], 170.0, dyneema]
-    - [right_tether_1, [right_wing_joint, right_tether_middle], 170.0, dyneema]
-    - [right_tether_2, [right_tether_middle, right_drum], 170.0, dyneema]
+    - [left_tether_1, [left_wing_joint, left_tether_middle], 170.0, 0.01, dyneema]
+    - [left_tether_2, [left_tether_middle, left_drum], 170.0, 0.01, dyneema]
+    - [right_tether_1, [right_wing_joint, right_tether_middle], 170.0, 0.01, dyneema]
+    - [right_tether_2, [right_tether_middle, right_drum], 170.0, 0.01, dyneema]
 
 tethers:
   headers: [name, start_point, end_point, segments]
