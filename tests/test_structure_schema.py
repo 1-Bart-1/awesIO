@@ -322,10 +322,10 @@ def test_every_reference_resolves_to_a_named_row(structure):
          lambda d: set_column(d["tethers"], "init_stretch_frac", -0.5, "-")),
         ("tether segments given as indices",
          lambda d: d["tethers"]["data"][0].__setitem__(3, [1, 2, 3])),
-        ("a winch without its drum radius",
+        ("a winch row short of a cell",
          lambda d: d["winches"]["data"][0].pop()),
         ("a negative winch gear ratio",
-         lambda d: d["winches"]["data"][0].__setitem__(3, -1.0)),
+         lambda d: set_column(d["winches"], "gear_ratio", -1.0, "-")),
         ("missing connectivity_sha",
          lambda d: d["metadata"].pop("connectivity_sha")),
         ("truncated connectivity_sha",
@@ -475,8 +475,8 @@ def test_every_structure_validates_with_its_system_file(path):
 
 
 def tether_segments(structure):
-    """The beam's tether segments, as rows of its segments block."""
-    [tether] = records(structure, "tethers")
+    """The segments of the beam's main tether, as rows of its segments block."""
+    [tether] = [row for row in records(structure, "tethers") if row["name"] == "tether"]
     return [row for row in rows(structure, "segments") if row[0] in tether["segments"]]
 
 
