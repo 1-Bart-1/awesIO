@@ -442,7 +442,15 @@ properties:
         role: state
       wing_azimuth:
         description: >
-          Azimuth of `wing_pos_ENU`: 0 at east, positive towards north.
+          Azimuth of `wing_pos_ENU` from downwind, the horizontal direction of
+          `wind_vel_ref_ENU`: positive anticlockwise seen from above.
+        unit: rad
+        rows: wings
+        shape: []
+        role: state
+      wing_azimuth_east:
+        description: >
+          Azimuth of `wing_pos_ENU` from east: positive towards north.
         unit: rad
         rows: wings
         shape: []

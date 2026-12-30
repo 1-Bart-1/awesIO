@@ -76,11 +76,11 @@ def test_example_conforms(path):
 
 @pytest.mark.parametrize("path", EXAMPLES, ids=lambda path: path.stem)
 def test_an_examples_flight_path_agrees_with_its_position(path):
-    """Elevation, azimuth and distance are those of the wing's position, and course and
+    """Elevation, `azimuth_east` and distance are those of the wing's position, and course and
     the two speeds those of its velocity, as the conventions page defines them."""
     _, data = read_state(path)
     distance, elevation, azimuth = (
-        data[f"wing_{name}"].astype(float) for name in ("distance", "elevation", "azimuth"))
+        data[f"wing_{name}"].astype(float) for name in ("distance", "elevation", "azimuth_east"))
     radial = np.stack([np.cos(elevation) * np.cos(azimuth),
                        np.cos(elevation) * np.sin(azimuth), np.sin(elevation)], axis=-1)
     np.testing.assert_allclose(distance[..., None] * radial, data["wing_pos_ENU"], atol=1e-3)
@@ -92,12 +92,26 @@ def test_an_examples_flight_path_agrees_with_its_position(path):
     np.testing.assert_allclose(velocity, data["wing_vel_ENU"], atol=1e-3)
 
 
+@pytest.mark.parametrize("path", EXAMPLES, ids=lambda path: path.stem)
+def test_an_examples_azimuth_is_its_azimuth_east_from_downwind(path):
+    _, data = read_state(path)
+    east, north, _ = np.moveaxis(data["wind_vel_ref_ENU"].astype(float), -1, 0)
+    downwind = np.arctan2(north, east)[:, None]
+    turned = data["wing_azimuth"] + downwind - data["wing_azimuth_east"]
+    np.testing.assert_allclose(np.cos(turned), 1.0, atol=1e-10)
+
+
+def test_an_example_flies_in_a_wind_that_tells_the_azimuths_apart():
+    _, data = read_state(ROOT / "examples/state/kps4_reel_out.arrow")
+    assert np.all(np.abs(data["wing_azimuth"] - data["wing_azimuth_east"]) > 0.1)
+
+
 @pytest.mark.parametrize("name", ["kps4_reel_out", "v3_psm_flight"])
 def test_an_examples_heading_is_where_its_nose_points(name):
     """The nose is `-x` of the wing's KA frame, which its attitude turns into ENU."""
     _, data = read_state(ROOT / f"examples/state/{name}.arrow")
     elevation, azimuth, heading = (
-        data[f"wing_{angle}"].astype(float) for angle in ("elevation", "azimuth", "heading"))
+        data[f"wing_{angle}"].astype(float) for angle in ("elevation", "azimuth_east", "heading"))
     w, x, y, z = np.moveaxis(data["wing_Q_KA2ENU"].astype(float), -1, 0)
     nose = -np.stack([w**2 + x**2 - y**2 - z**2, 2 * (x * y + w * z), 2 * (x * z - w * y)],
                      axis=-1)

@@ -148,7 +148,7 @@ Every field of the ``SysState`` of `KiteUtils.jl <https://github.com/OpenSourceA
      -
    * - ``azimuths``, ``azimuth_rate``
      - ``wing_azimuth``, ``wing_azimuth_rate``
-     - Measured from east, as SymbolicAWEModels writes it. KiteModels measures it from downwind, so it adds the direction the wind blows to.
+     - Measured from downwind, as KiteModels writes it. SymbolicAWEModels writes the angle from east, which is ``wing_azimuth_east``.
    * - ``headings``, ``heading_rate``
      - ``wing_heading``, ``wing_heading_rate``
      -
@@ -252,7 +252,7 @@ Every field of the ``SysState`` of `KiteUtils.jl <https://github.com/OpenSourceA
 From AWETrim
 ------------
 
-Every quantity of the ``State`` of `AWETrim <https://github.com/awegroup/AWETrim>`_, and those its saved time series add, with the column that takes its place. AWETrim's world has ``x`` downwind; ``direction_wind`` is the angle from its ``x`` axis to the direction the wind blows to, so an AWETrim run whose ``x`` is not east turns its azimuth, positions and winds into ENU.
+Every quantity of the ``State`` of `AWETrim <https://github.com/awegroup/AWETrim>`_, and those its saved time series add, with the column that takes its place. AWETrim names no compass direction for its ``x`` axis; ``direction_wind`` is the angle from it to the direction the wind blows to. A run whose ``x`` is not east turns its positions and winds into ENU.
 
 .. list-table::
    :header-rows: 1
@@ -266,7 +266,7 @@ Every quantity of the ``State`` of `AWETrim <https://github.com/awegroup/AWETrim
      -
    * - ``distance_radial``, ``angle_elevation``, ``angle_azimuth``
      - ``wing_distance``, ``wing_elevation``, ``wing_azimuth``
-     - The azimuth is from east rather than from downwind.
+     - AWETrim measures the azimuth from ``x``, so it subtracts ``direction_wind``, which is 0 unless a run sets it. Where ``x`` is east, ``angle_azimuth`` is ``wing_azimuth_east``.
    * - ``x``, ``y``, ``z``
      - ``wing_pos_ENU``
      -
