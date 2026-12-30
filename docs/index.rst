@@ -54,11 +54,12 @@ helping to prevent errors from reaching the simulation stage.
 Schemas
 =======
 
-awesIO currently contains four schemas, covering the main data exchanged in a
-performance assessment workflow:
+awesIO currently contains six schemas, covering the main data exchanged in a performance assessment workflow and between simulation tools:
 
 * :doc:`source/system_schema` — the central schema describing the complete AWE
   system, including wing, bridle, control system, tether, and ground station.
+* :doc:`source/structure_schema` — one discretisation of that system into points, segments, bodies and tubes.
+* :doc:`source/state_schema` — what the system does at each instant of a run.
 * :doc:`source/wind_resource_schema` — site-specific wind conditions.
 * :doc:`source/power_curves_schema` — power output as a function of wind speed.
 * :doc:`source/operational_constraints_schema` — limits that restrict system
@@ -92,6 +93,7 @@ workflow.
 
    source/system_schema
    source/structure_schema
+   source/state_schema
    source/wind_resource_schema
    source/power_curves_schema
    source/operational_constraints_schema

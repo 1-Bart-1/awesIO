@@ -16,6 +16,8 @@ awesIO provides JSON Schema-based validation for AWE system configurations and w
 
 Currently includes schemas for:
 - Complete airborne systems
+- System structures: points, segments, bodies and tubes
+- System states: what a system does at each instant of a run
 - Power curves
 - Wind resource data
 - Operational constraints

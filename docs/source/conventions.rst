@@ -39,9 +39,7 @@ Drawing a structure needs the structure alone, because a tether's segments repea
 Units
 -----
 
-All quantities are in **SI units**, except angles in a YAML file, which are in
-**degrees**. The time-history arrays in a companion ``.npz`` file are SI throughout,
-angles in radians.
+All quantities are in **SI units**, except angles in a YAML file, which are in **degrees**. Time histories, in a companion ``.npz`` file or a :doc:`state file <state_schema>`, are SI throughout, angles in radians.
 
 A table states the unit of each of its columns in a ``units`` row, one entry per
 header, and spells each unit one way:
@@ -136,3 +134,35 @@ A bearing is a horizontal direction in ENU, the angle from north (``+y``) toward
 (``+x``): north is 0, east is 90. That is clockwise seen from above, a negative
 rotation about ``z``. A wind direction is the bearing the wind blows from, so a westerly
 wind has direction 270.
+
+Where a kite is and where it flies
+----------------------------------
+
+A kite's position is also given as its **distance** from the origin of ENU and two angles, and its direction of flight as a third. They are defined here once, for every file.
+
+The **elevation** ``β`` is the angle of the line from the origin to the kite above the horizontal: 0 at the horizon, 90° at zenith.
+
+The angle of that line's horizontal part has two names, for the two directions it is measured from. Both are positive anticlockwise seen from above, a positive rotation about ``z`` and the opposite of a bearing.
+
+- The **azimuth** ``φ`` is measured from downwind, the horizontal direction the wind blows to at the reference height of the wind model. A kite straight downwind of the origin has azimuth 0.
+- The **azimuth_east** ``φ_E`` is measured from east (``+x``), so no wind enters it. A kite at ``azimuth_east`` ``φ_E`` is at bearing ``90° − φ_E``.
+
+With ``w`` the wind velocity at that height,
+
+.. math::
+
+   φ = φ_E - \mathrm{atan2}(w_y, w_x), \qquad
+   p_{ENU} = r (\cos β \cos φ_E, \; \cos β \sin φ_E, \; \sin β)
+
+For example, in a wind from 240° a kite at bearing 45° has an ``azimuth_east`` of 45° and an azimuth of 15°.
+
+The **course** is the direction of the kite's velocity in the plane normal to that line: 0 towards zenith and positive to the right as seen from the origin, a positive rotation about the line pointing outward. The **heading** is measured the same way for the direction the nose points, ``-x`` of the wing's KA frame. With the unit vectors
+
+.. math::
+
+   e_{up} = (-\sin β \cos φ_E, \; -\sin β \sin φ_E, \; \cos β), \qquad
+   e_{right} = (\sin φ_E, \; -\cos φ_E, \; 0)
+
+the course of a velocity ``v`` is ``atan2(v · e_right, v · e_up)``. A kite due east of the origin that flies towards south has a course of 90°, and both its azimuths fall.
+
+These are the elevation, azimuth in the wind reference frame, ``azimuth_east``, course and heading of `KiteUtils.jl <https://opensourceawe.github.io/KiteUtils.jl/dev/reference_frames/>`_. An angle and the same angle plus a full turn are equal, so a reader wraps an angle to the range it wants.

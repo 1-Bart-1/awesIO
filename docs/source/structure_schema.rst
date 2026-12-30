@@ -61,9 +61,7 @@ are exactly as long as the headers. The ``table`` definition states this as
 ``rowsMatchHeaders``, and a block's optional columns as ``optionalColumns``: keywords
 ``awesio.validator`` enforces and other draft-07 validators skip.
 
-YAML and JSON are two encodings of one model. JSON is the machine encoding, and it
-travels in the table-level metadata of an Arrow state log under the key ``topology``,
-which is what makes a log self-describing: plotting it needs no sidecar file.
+YAML and JSON are two encodings of one model. JSON is the machine encoding, and it travels in the table-level metadata of a :doc:`state file <state_schema>` under the key ``topology``, which is what makes a log self-describing: plotting it needs no sidecar file.
 
 What a file holds
 -----------------
@@ -164,10 +162,7 @@ orientation it chose.
 What is not described here
 --------------------------
 
-Live state: how positions, velocities, forces, twist angles and reel-out lengths move
-from where the document places them. A structure is written once; state is written
-every step, which is why it belongs in the columns of a log rather than in this
-document.
+Live state: how positions, velocities, forces, twist angles and reel-out lengths move from where the document places them. A structure is written once; state is written every step, which is why it belongs in the columns of a :doc:`state file <state_schema>` rather than in this document.
 
 Examples
 --------
