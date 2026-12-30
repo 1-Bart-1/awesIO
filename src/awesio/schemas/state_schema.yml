@@ -296,9 +296,10 @@ properties:
         role: output
       winch_energy:
         description: >
-          Mechanical energy the tethers have delivered to the winch since the
-          start of the run, the integral of `winch_force` times `winch_vel`:
-          rising while reeling out.
+          Mechanical energy the winch's tethers have delivered to it since the
+          start of the run, the integral of `winch_vel` times the sum of their
+          tensions at the winch: rising while reeling out. With one tether that
+          sum is `winch_force`.
         unit: J
         rows: winches
         shape: []
@@ -611,7 +612,7 @@ properties:
         unit: rad
         rows: spanwise_stations
         shape: []
-        role: input
+        role: state
       panel_circulation:
         description: >
           Circulation about the panel: positive where it lifts towards +z of the

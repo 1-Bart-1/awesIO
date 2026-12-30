@@ -39,9 +39,7 @@ Drawing a structure needs the structure alone, because a tether's segments repea
 Units
 -----
 
-All quantities are in **SI units**, except angles in a YAML file, which are in
-**degrees**. Time histories, in a companion ``.npz`` file or a :doc:`state file
-<state_schema>`, are SI throughout, angles in radians.
+All quantities are in **SI units**, except angles in a YAML file, which are in **degrees**. Time histories, in a companion ``.npz`` file or a :doc:`state file <state_schema>`, are SI throughout, angles in radians.
 
 A table states the unit of each of its columns in a ``units`` row, one entry per
 header, and spells each unit one way:

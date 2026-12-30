@@ -55,6 +55,14 @@ def with_structure(flight):
     return state, {"time": data["time"], "point_pos_ENU": data["wing_pos_ENU"]}
 
 
+def path_directions(elevation, azimuth):
+    """The unit vectors up and right that course and heading are measured between."""
+    up = np.stack([-np.sin(elevation) * np.cos(azimuth),
+                   -np.sin(elevation) * np.sin(azimuth), np.cos(elevation)], axis=-1)
+    right = np.stack([np.sin(azimuth), -np.cos(azimuth), np.zeros_like(azimuth)], axis=-1)
+    return up, right
+
+
 def written(tmp_path, state, data):
     path = tmp_path / "state.arrow"
     write_state(path, state, data)
@@ -76,11 +84,7 @@ def test_an_examples_flight_path_agrees_with_its_position(path):
     radial = np.stack([np.cos(elevation) * np.cos(azimuth),
                        np.cos(elevation) * np.sin(azimuth), np.sin(elevation)], axis=-1)
     np.testing.assert_allclose(distance[..., None] * radial, data["wing_pos_ENU"], atol=1e-3)
-    if "wing_vel_ENU" not in data:
-        return
-    up = np.stack([-np.sin(elevation) * np.cos(azimuth),
-                   -np.sin(elevation) * np.sin(azimuth), np.cos(elevation)], axis=-1)
-    right = np.stack([np.sin(azimuth), -np.cos(azimuth), np.zeros_like(azimuth)], axis=-1)
+    up, right = path_directions(elevation, azimuth)
     course = data["wing_course"][..., None]
     velocity = (data["wing_radial_speed"][..., None] * radial
                 + data["wing_tangential_speed"][..., None]
@@ -88,13 +92,30 @@ def test_an_examples_flight_path_agrees_with_its_position(path):
     np.testing.assert_allclose(velocity, data["wing_vel_ENU"], atol=1e-3)
 
 
+@pytest.mark.parametrize("name", ["kps4_reel_out", "v3_psm_flight"])
+def test_an_examples_heading_is_where_its_nose_points(name):
+    """The nose is `-x` of the wing's KA frame, which its attitude turns into ENU."""
+    _, data = read_state(ROOT / f"examples/state/{name}.arrow")
+    elevation, azimuth, heading = (
+        data[f"wing_{angle}"].astype(float) for angle in ("elevation", "azimuth", "heading"))
+    w, x, y, z = np.moveaxis(data["wing_Q_KA2ENU"].astype(float), -1, 0)
+    nose = -np.stack([w**2 + x**2 - y**2 - z**2, 2 * (x * y + w * z), 2 * (x * z - w * y)],
+                     axis=-1)
+    up, right = path_directions(elevation, azimuth)
+    nose_up, nose_right = np.sum(nose * up, axis=-1), np.sum(nose * right, axis=-1)
+    length = np.hypot(nose_up, nose_right)
+    np.testing.assert_allclose(np.cos(heading), nose_up / length, atol=1e-5)
+    np.testing.assert_allclose(np.sin(heading), nose_right / length, atol=1e-5)
+
+
 def test_a_state_file_reads_back_as_it_was_written(tmp_path, flight):
     state, data = flight
+    state["path_planner"] = {"phase": "reel out"}
     path = written(tmp_path, state, data)
     assert warnings_of(path) == []
     read, series = read_state(path)
-    assert read["metadata"] == state["metadata"]
-    assert read["components"] == state["components"]
+    for block in ("metadata", "components", "path_planner"):
+        assert read[block] == state[block]
     assert read["columns"]["wing_pos_ENU"] == {
         "unit": "m", "rows": "wings", "shape": [1, 3]}
     assert read["columns"]["lift_roll"] == {"unit": "rad", "rows": "wings", "shape": [1]}

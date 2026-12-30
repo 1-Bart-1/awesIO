@@ -42,7 +42,7 @@ A state file is an Arrow IPC file, ``.arrow``, which Julia, Python and a browser
 
 * Each column of the table is an Arrow column of numbers or booleans. One value per component, and the components of a vector, are nested fixed-size lists: ``point_pos_ENU`` of 44 points is a ``fixed_size_list[44]`` of ``fixed_size_list[3]`` of floats. No column holds a null.
 * Each column's metadata gives its ``unit`` and, where it has one value per component, their kind as ``rows``.
-* The table's metadata holds the JSON of ``metadata`` and ``components`` under the key ``awesIO``, and the JSON of the structure document, where there is one, under the key ``topology``.
+* The table's metadata holds, under the key ``awesIO``, the JSON of ``metadata``, ``components`` and any top-level block of a tool's own, and under the key ``topology`` that of the structure document, where there is one.
 * It is written uncompressed, since a browser's Arrow reader cannot read a compressed one.
 
 A file that carries its structure is drawn with nothing else beside it. One that does not may quote its structure's ``connectivity_sha``.

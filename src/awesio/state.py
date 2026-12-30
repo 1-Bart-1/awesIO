@@ -81,8 +81,9 @@ def write_state(path: str | os.PathLike, state: dict, data: dict) -> None:
             about["rows"] = definitions[name]["rows"]
         columns.append(column)
         fields.append(pa.field(name, column.type, nullable=False, metadata=about))
-    named = {key: state[key] for key in ("metadata", "components")}
-    header = {STATE_KEY: json.dumps(named)}
+    blocks = {name: block for name, block in state.items()
+              if name not in ("columns", "structure")}
+    header = {STATE_KEY: json.dumps(blocks)}
     if "structure" in state:
         header[STRUCTURE_KEY] = json.dumps(state["structure"])
     table = pa.Table.from_arrays(columns, schema=pa.schema(fields, metadata=header))
