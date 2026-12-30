@@ -354,10 +354,11 @@ def validate(
     series = None
     if type(input) is dict:
         data = copy.deepcopy(input)
-    elif type(input) in [str, Path, PosixPath, WindowsPath] and Path(input).suffix == ".arrow":
-        data, series = read_state(input)
     elif type(input) in [str, Path, PosixPath, WindowsPath]:
-        data = load_yaml(input)
+        if Path(input).suffix == ".arrow":
+            data, series = read_state(input)
+        else:
+            data = load_yaml(input)
     else:
         raise TypeError(f"Input type {type(input)} is not supported.")
     

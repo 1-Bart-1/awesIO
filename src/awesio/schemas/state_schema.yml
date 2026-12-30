@@ -499,7 +499,7 @@ properties:
         role: output
       wing_heading:
         description: >
-          Direction the nose points, the wing's KA -x axis, measured as
+          Direction the nose points, `-x` of the wing's KA frame, measured as
           `wing_course` is.
         unit: rad
         rows: wings

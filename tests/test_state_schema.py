@@ -68,8 +68,8 @@ def test_example_conforms(path):
 
 @pytest.mark.parametrize("path", EXAMPLES, ids=lambda path: path.stem)
 def test_an_examples_flight_path_agrees_with_its_position(path):
-    """Elevation, azimuth and distance are those of the wing's position, and course and the
-    two speeds those of its velocity, as the conventions page defines them."""
+    """Elevation, azimuth and distance are those of the wing's position, and course and
+    the two speeds those of its velocity, as the conventions page defines them."""
     _, data = read_state(path)
     distance, elevation, azimuth = (
         data[f"wing_{name}"].astype(float) for name in ("distance", "elevation", "azimuth"))
@@ -95,7 +95,8 @@ def test_a_state_file_reads_back_as_it_was_written(tmp_path, flight):
     read, series = read_state(path)
     assert read["metadata"] == state["metadata"]
     assert read["components"] == state["components"]
-    assert read["columns"]["wing_pos_ENU"] == {"unit": "m", "rows": "wings", "shape": [1, 3]}
+    assert read["columns"]["wing_pos_ENU"] == {
+        "unit": "m", "rows": "wings", "shape": [1, 3]}
     assert read["columns"]["lift_roll"] == {"unit": "rad", "rows": "wings", "shape": [1]}
     assert set(series) == set(data)
     for name, values in data.items():
@@ -119,10 +120,12 @@ def test_a_state_carrying_its_structure_conforms(tmp_path, with_structure):
     "mutate, message",
     [
         (lambda s: s["columns"].pop("time"), "'time' is a required property"),
-        (lambda s: s["columns"]["wing_course"].update(unit="deg"), "wing_course has unit 'rad'"),
+        (lambda s: s["columns"]["wing_course"].update(unit="deg"),
+         "wing_course has unit 'rad'"),
         (lambda s: s["columns"]["wing_course"].update(rows="bodies"),
          "wing_course has rows 'wings'"),
-        (lambda s: s["columns"]["wing_course"].update(rows=None), "wing_course has rows 'wings'"),
+        (lambda s: s["columns"]["wing_course"].update(rows=None),
+         "wing_course has rows 'wings'"),
         (lambda s: s["columns"]["wing_pos_ENU"].update(shape=[1, 4]),
          "wing_pos_ENU has shape [3]"),
         (lambda s: s["columns"]["lift_roll"].update(unit=""), "'' should be non-empty"),

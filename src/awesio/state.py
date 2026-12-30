@@ -42,12 +42,18 @@ def numpy_column(name: str, column: pa.ChunkedArray) -> np.ndarray:
         shape.append(values.type.list_size)
         values = values.flatten()
     kind = values.type
-    if not (pa.types.is_floating(kind) or pa.types.is_integer(kind) or pa.types.is_boolean(kind)
-            or pa.types.is_fixed_size_list(kind)):
+    allowed = (pa.types.is_floating, pa.types.is_integer, pa.types.is_boolean,
+               pa.types.is_fixed_size_list)
+    if not any(is_type(kind) for is_type in allowed):
         raise ValueError(f"column {name!r} holds {kind}, not numbers in fixed-size lists")
     if values.null_count:
         raise ValueError(f"column {name!r} has a null; a value not known is NaN")
     return values.to_numpy(zero_copy_only=False).reshape(shape)
+
+
+def decoded(metadata: dict | None) -> dict:
+    """Arrow metadata, which is bytes, as strings."""
+    return {key.decode(): value.decode() for key, value in (metadata or {}).items()}
 
 
 def write_state(path: str | os.PathLike, state: dict, data: dict) -> None:
@@ -55,8 +61,8 @@ def write_state(path: str | os.PathLike, state: dict, data: dict) -> None:
 
     Args:
         path: The Arrow file to write.
-        state: The document state_schema.yml describes. Its `columns` gives the `unit` and
-            `rows` of a tool's own columns only.
+        state: The document state_schema.yml describes. Its `columns` gives the `unit`
+            and `rows` of a tool's own columns only.
         data: Each column's values by name, one row per instant, then one per component
             where the column has rows.
 
@@ -75,7 +81,8 @@ def write_state(path: str | os.PathLike, state: dict, data: dict) -> None:
             about["rows"] = definitions[name]["rows"]
         columns.append(column)
         fields.append(pa.field(name, column.type, nullable=False, metadata=about))
-    header = {STATE_KEY: json.dumps({key: state[key] for key in ("metadata", "components")})}
+    named = {key: state[key] for key in ("metadata", "components")}
+    header = {STATE_KEY: json.dumps(named)}
     if "structure" in state:
         header[STRUCTURE_KEY] = json.dumps(state["structure"])
     table = pa.Table.from_arrays(columns, schema=pa.schema(fields, metadata=header))
@@ -92,7 +99,7 @@ def read_state(path: str | os.PathLike) -> tuple[dict, dict]:
     """
     with pa.ipc.open_file(path) as reader:
         table = reader.read_all()
-    header = {key.decode(): value for key, value in (table.schema.metadata or {}).items()}
+    header = decoded(table.schema.metadata)
     if STATE_KEY not in header:
         raise ValueError(f"{path} has no {STATE_KEY!r} key in its Arrow metadata")
     state = json.loads(header[STATE_KEY])
@@ -101,7 +108,7 @@ def read_state(path: str | os.PathLike) -> tuple[dict, dict]:
     data = {name: numpy_column(name, table.column(name)) for name in table.column_names}
     state["columns"] = {}
     for field in table.schema:
-        about = {key.decode(): value.decode() for key, value in (field.metadata or {}).items()}
+        about = decoded(field.metadata)
         state["columns"][field.name] = {
             "unit": about.get("unit", ""),
             "rows": about.get("rows"),

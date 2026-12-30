@@ -38,7 +38,7 @@ A kind of component is a block of the structure file, and its names are rows of 
 The file
 --------
 
-A state file is an Arrow IPC file, ``.arrow``, which Julia, Python, MATLAB and a browser read alike:
+A state file is an Arrow IPC file, ``.arrow``, which Julia, Python and a browser read alike:
 
 * Each column of the table is an Arrow column of numbers or booleans. One value per component, and the components of a vector, are nested fixed-size lists: ``point_pos_ENU`` of 44 points is a ``fixed_size_list[44]`` of ``fixed_size_list[3]`` of floats. No column holds a null.
 * Each column's metadata gives its ``unit`` and, where it has one value per component, their kind as ``rows``.
@@ -47,7 +47,7 @@ A state file is an Arrow IPC file, ``.arrow``, which Julia, Python, MATLAB and a
 
 A file that carries its structure is drawn with nothing else beside it. One that does not may quote its structure's ``connectivity_sha``.
 
-:mod:`awesio.state` reads and writes the layout, and the validator checks a file as it does any other:
+``awesio.state`` reads and writes the layout, and the validator checks a file as it does any other:
 
 .. code-block:: python
 
@@ -69,9 +69,11 @@ A file that carries its structure is drawn with nothing else beside it. One that
 
 Beyond the schema, the validator checks that every column has one value for each named component, that ``time`` increases, and, where the file carries its structure, that the structure conforms, has every component named and has the ``connectivity_sha`` quoted.
 
-.. automodule:: awesio.state
-   :members: read_state, write_state, column_definitions
-   :no-undoc-members:
+.. autofunction:: awesio.state.write_state
+
+.. autofunction:: awesio.state.read_state
+
+.. autofunction:: awesio.state.column_definitions
 
 Columns
 -------
