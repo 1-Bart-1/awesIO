@@ -19,6 +19,7 @@ dependencies = [
     "xarray",
     "jsonschema",
     "referencing",
+    "pyarrow",
 ]
 
 [project.optional-dependencies]

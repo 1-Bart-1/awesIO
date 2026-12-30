@@ -10,6 +10,7 @@ import jsonschema.validators
 import math
 import warnings
 
+from .state import read_state
 from .yaml import _get_YAML, load_yaml
 from .schemas import schemaPath, schema_validation_error_formatter
 
@@ -74,6 +75,26 @@ def optional_columns(validator, columns, instance, schema):
             for error in validator.descend(row[i], column["value"], path=i):
                 error.path.extendleft([row_number, "data"])
                 yield error
+
+
+def defined_columns(validator, definitions, instance, schema):
+    """The `definedColumns` keyword: a column of a state file under a name it defines has
+    the unit, the rows and the shape it gives that name."""
+    if not validator.is_type(instance, "object"):
+        return
+    for name, column in instance.items():
+        if name not in definitions or not validator.is_type(column, "object"):
+            continue
+        shape = column.get("shape")
+        if column.get("rows") is not None and validator.is_type(shape, "array"):
+            shape = shape[1:]
+        stated = {"unit": column.get("unit"), "rows": column.get("rows"), "shape": shape}
+        for key, value in stated.items():
+            if value != definitions[name][key]:
+                yield jsonschema.ValidationError(
+                    f"{name} has {key} {definitions[name][key]!r}, not {value!r}",
+                    path=[name, key],
+                )
 
 
 def table_rows(document: dict, block: str) -> list[dict]:
@@ -162,6 +183,42 @@ def tether_errors(name: str, tether: dict, segments: list[dict]) -> list[str]:
                 f"the system says {tether['length']} m"
             )
     return errors
+
+
+def state_errors(state: dict) -> list[str]:
+    """Where a state's parts disagree: a column that does not hold one value for each named
+    component, or components and a hash that are not its structure's."""
+    components = state["components"]
+    errors = []
+    for name, column in state["columns"].items():
+        kind = column["rows"]
+        if kind is None:
+            continue
+        if kind not in components:
+            errors.append(f"column {name!r} is per {kind}, which components does not name")
+        elif column["shape"][:1] != [len(components[kind])]:
+            errors.append(f"column {name!r} has shape {column['shape']} for "
+                          f"{len(components[kind])} {kind}")
+    if "structure" not in state:
+        return errors
+    structure = state["structure"]
+    check_document(structure, load_yaml(schemaPath / "structure_schema.yml"))
+    quoted = state["metadata"].get("connectivity_sha")
+    if quoted not in (None, structure["metadata"]["connectivity_sha"]):
+        errors.append(f"metadata.connectivity_sha is {quoted}, not that of its structure")
+    for kind, names in components.items():
+        if kind == "panels":
+            continue
+        rows = {row["name"] for row in table_rows(structure, kind)}
+        errors += [f"components names {name!r} in {kind}, not in the structure"
+                   for name in names if name not in rows]
+    return errors
+
+
+def check_series(data: dict) -> None:
+    """Raise a ValueError unless the `time` of a state file's `data` increases."""
+    if not (data["time"][1:] > data["time"][:-1]).all():
+        raise ValueError("time does not increase from row to row")
 
 
 def includes_a_file(node) -> bool:
@@ -253,12 +310,14 @@ def load_schema(data: dict, restrictive: bool = False) -> dict:
 
 
 def check_document(data: dict, schema: dict) -> None:
-    """Raise unless `data` conforms to `schema`, and a system to its own material names."""
+    """Raise unless `data` conforms to `schema`, a system to its own material names and a
+    state to its own components and structure."""
     _jsonschema_validate_modified(data, schema, registry=registry)
-    if data["metadata"]["schema"] == "system_schema.yml":
-        errors = system_errors(data)
-        if errors:
-            raise ValueError("\n".join(errors))
+    own_errors = {"system_schema.yml": system_errors, "state_schema.yml": state_errors}
+    find_errors = own_errors.get(data["metadata"]["schema"])
+    errors = find_errors(data) if find_errors else []
+    if errors:
+        raise ValueError("\n".join(errors))
 
 
 def validate(
@@ -272,9 +331,11 @@ def validate(
     dictionary without `system` has no file to resolve against, so only its schema is
     checked.
 
+    A state is an `.arrow` file, or a dictionary as `awesio.state.read_state` returns it.
+
     Args:
-        input (dict | str | Path): Input data as a dictionary or a path to a YAML file 
-            containing the data to be validated.
+        input (dict | str | Path): Input data as a dictionary or a path to a YAML or Arrow
+            file containing the data to be validated.
         restrictive (bool, optional): If True, the schema will be modified to enforce
             that no additional properties are allowed. Defaults to False.
         system (str | Path, optional): The system file of a structure, in place of the
@@ -283,14 +344,18 @@ def validate(
     Raises:
         FileNotFoundError: If the schema file corresponding to the schema type is not found.
         TypeError: If the input type is not supported (must be dict, str, or Path-like).
-        ValueError: If the schema type cannot be determined from the input data.
+        ValueError: If the schema type cannot be determined from the input data, or an
+            `.arrow` file is not laid out as a state file.
 
     Returns:
         dict: The validated input data. If validation fails, the data
         is still returned but a validation error message is printed.
     """
+    series = None
     if type(input) is dict:
         data = copy.deepcopy(input)
+    elif type(input) in [str, Path, PosixPath, WindowsPath] and Path(input).suffix == ".arrow":
+        data, series = read_state(input)
     elif type(input) in [str, Path, PosixPath, WindowsPath]:
         data = load_yaml(input)
     else:
@@ -300,6 +365,8 @@ def validate(
 
     try:
         check_document(data, schema)
+        if series is not None:
+            check_series(series)
         if data["metadata"]["schema"] == "structure_schema.yml":
             if system is not None:
                 check_against_system(data, Path(system))
@@ -318,7 +385,8 @@ def _jsonschema_validate_modified(instance, schema, cls=None, *args, **kwargs):
     if cls is None:
         cls = jsonschema.validators.extend(
             jsonschema.validators.validator_for(schema),
-            {"rowsMatchHeaders": rows_match_headers, "optionalColumns": optional_columns},
+            {"rowsMatchHeaders": rows_match_headers, "optionalColumns": optional_columns,
+             "definedColumns": defined_columns},
         )
 
     cls.check_schema(schema)

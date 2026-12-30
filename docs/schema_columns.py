@@ -1,4 +1,4 @@
-"""Sphinx directive rendering the columns of each table block of a schema."""
+"""Sphinx directives rendering the columns a schema defines."""
 
 import re
 from pathlib import Path
@@ -39,24 +39,41 @@ def column_table(name, rows):
     return lines + [""]
 
 
+def block_tables(schema):
+    """One column table per headers/units/data block of a schema."""
+    tables = {name: columns(block) for name, block in schema["properties"].items()}
+    return {name: rows for name, rows in tables.items() if rows}
+
+
+def state_tables(schema):
+    """The columns the state schema defines, one table for each kind of component."""
+    tables = {}
+    for name, column in schema["properties"]["columns"]["definedColumns"].items():
+        meaning = f"*{column['role'].capitalize()}.* " + described(column["description"])
+        kind = column["rows"] or "one value for the whole system"
+        tables.setdefault(kind, []).append((name, column["unit"], meaning))
+    return tables
+
+
 class SchemaColumns(Directive):
-    """`.. schema-columns:: <path>`: one column table per table block, in schema order."""
+    """`.. schema-columns:: <path>` and `.. state-columns:: <path>`: the column tables of
+    a schema, in schema order."""
 
     required_arguments = 1
+    tables = {"schema-columns": block_tables, "state-columns": state_tables}
 
     def run(self):
         source = Path(self.state.document.current_source).parent / self.arguments[0]
         schema = YAML(typ="safe").load(source.read_text())
         lines = []
-        for name, block in schema["properties"].items():
-            rows = columns(block)
-            if rows:
-                lines += column_table(name, rows)
+        for name, rows in self.tables[self.name](schema).items():
+            lines += column_table(name, rows)
         section = nodes.container()
         nested_parse_with_titles(self.state, StringList(lines, source=str(source)), section)
         return section.children
 
 
 def setup(app):
-    app.add_directive("schema-columns", SchemaColumns)
+    for name in SchemaColumns.tables:
+        app.add_directive(name, SchemaColumns)
     return {"parallel_read_safe": True}

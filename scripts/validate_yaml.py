@@ -1,5 +1,5 @@
 """
-Validate YAML configuration files using awesIO schemas.
+Validate the example files using awesIO schemas.
 
 Usage:
     Edit the FILES_TO_VALIDATE list below, then run:
@@ -25,6 +25,7 @@ FILES_TO_VALIDATE = [
     "examples/ground_gen/soft_kite_pumping_ground_gen_power_curves.yml",
     *sorted(str(path) for path in Path("examples/system_config").glob("*.yml")),
     *sorted(str(path) for path in Path("examples/structure").glob("*.yml")),
+    *sorted(str(path) for path in Path("examples/state").glob("*.arrow")),
 ]
 # ============================================================================
 

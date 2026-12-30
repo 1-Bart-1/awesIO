@@ -1,0 +1,656 @@
+$schema: http://json-schema.org/draft-07/schema#
+$id: state_schema
+title: AWE System State Schema
+description: >
+  What an AWE system is doing at each instant of a run: where it is, how it
+  moves, what loads it carries and what is commanded of it. It serves a model
+  of points, segments and bodies and a model of one kite on a flight path alike.
+
+  A state file is one table: a row per instant and a column per quantity, stored
+  as an Arrow file laid out as docs/source/state_schema.rst describes. `time` is
+  the only column a file must have. A quantity a model does not have is a column
+  its file leaves out, and one not known at an instant is NaN there; neither is
+  ever written as zero.
+
+  A defined column means the same, in the same unit, frame and sign, in every
+  file. Any other column is a tool's own, with the unit its tool states.
+
+  A quantity a component has holds one value for each component of its kind, in
+  the order `components` names them. Everything that does not change during a run
+  belongs in the structure and system files.
+
+type: object
+required:
+  - metadata
+  - components
+  - columns
+
+properties:
+  metadata:
+    type: object
+    required:
+      - name
+      - description
+      - note
+      - awesIO_version
+      - schema
+    properties:
+      name:
+        type: string
+      description:
+        type: string
+      note:
+        type: string
+      awesIO_version:
+        type: string
+        description: Version of this schema the file was written against.
+        pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
+      schema:
+        type: string
+        const: state_schema.yml
+      connectivity_sha:
+        type: string
+        description: >
+          The `connectivity_sha` of the structure the state was recorded
+          against, left out where the model has no structure file.
+        pattern: '^[0-9a-f]{64}$'
+    additionalProperties: false
+
+  components:
+    type: object
+    description: >
+      The names of the components the file has values for, by kind, in the order
+      its columns hold them. A kind is a block of the structure file, whose rows
+      the names are, or `panels`, the panels of a wing's aerodynamic mesh. A
+      kind a file has no values for is left out.
+    additionalProperties:
+      type: array
+      items:
+        type: string
+        minLength: 1
+      minItems: 1
+      uniqueItems: true
+
+  structure:
+    type: object
+    description: >
+      The structure document the state was recorded against, as
+      structure_schema.yml defines it, so that a reader can draw the state with
+      nothing but its file.
+    additionalProperties: true
+
+  columns:
+    description: >
+      The file's columns, by name. The columns below are defined here;
+      awesio.validator enforces `definedColumns`, which other draft-07
+      validators skip. Each definition gives the column's `unit`; its `rows`,
+      the kind of component it has one value for, or null for one value of the
+      whole system; the `shape` of one such value, empty for a number and [3]
+      for a vector; and its `role`.
+
+      The role is `state` for what a model may integrate, so what a run restarts
+      from; `input` for what is imposed on the system from outside, by the wind,
+      an operator or a controller; and `output` for what follows from those.
+      A model restarts from the `state` columns it integrates and refuses a file
+      that lacks one.
+    type: object
+    required:
+      - time
+    additionalProperties:
+      type: object
+      required:
+        - unit
+        - rows
+        - shape
+      properties:
+        unit:
+          type: string
+          minLength: 1
+          description: The column's unit, spelled as docs/source/conventions.rst does.
+        rows:
+          type: [string, "null"]
+          description: The kind of component the column has one value for, or null.
+        shape:
+          type: array
+          description: >
+            The shape of the column at one instant, the number of components
+            first where the column has `rows`.
+          items:
+            type: integer
+            minimum: 1
+      additionalProperties: false
+    definedColumns:
+      # ----------------------------------------------------------------------
+      # THE RUN
+      # ----------------------------------------------------------------------
+      time:
+        description: >
+          Time since the start of the run, at which every other column of the
+          row holds. It increases from row to row.
+        unit: s
+        rows: null
+        shape: []
+        role: state
+      compute_time:
+        description: >
+          Wall-clock time spent computing the step that ends at this instant.
+        unit: s
+        rows: null
+        shape: []
+        role: output
+      cycle_number:
+        description: >
+          Number of the pumping cycle the system is in, counted from 1; 0 before
+          the first.
+        unit: "-"
+        rows: null
+        shape: []
+        role: output
+      figure_number:
+        description: >
+          Number of the figure of eight or loop the kite is in, counted from 1
+          in each cycle; 0 outside one.
+        unit: "-"
+        rows: null
+        shape: []
+        role: output
+      wind_vel_ref_ENU:
+        description: >
+          Wind velocity at the reference height of the run's wind model,
+          pointing where the wind blows to.
+        unit: m/s
+        rows: null
+        shape: [3]
+        role: input
+      # ----------------------------------------------------------------------
+      # POINTS AND THE ELEMENTS BUILT ON THEM
+      # ----------------------------------------------------------------------
+      point_pos_ENU:
+        description: >
+          Position of the point.
+        unit: m
+        rows: points
+        shape: [3]
+        role: state
+      point_vel_ENU:
+        description: >
+          Velocity of the point.
+        unit: m/s
+        rows: points
+        shape: [3]
+        role: state
+      point_acc_ENU:
+        description: >
+          Acceleration of the point.
+        unit: m/s^2
+        rows: points
+        shape: [3]
+        role: output
+      point_force_ENU:
+        description: >
+          Net force on the point: the pull of its lines, its share of the
+          aerodynamic force, drag, gravity and `set_point_force_ENU`.
+        unit: N
+        rows: points
+        shape: [3]
+        role: output
+      point_aero_force_ENU:
+        description: >
+          The point's share of its wing's aerodynamic force.
+        unit: N
+        rows: points
+        shape: [3]
+        role: output
+      point_drag_force_ENU:
+        description: >
+          Drag of the point and half the drag of each segment ending at it.
+        unit: N
+        rows: points
+        shape: [3]
+        role: output
+      point_wind_vel_ENU:
+        description: >
+          Wind velocity at the point.
+        unit: m/s
+        rows: points
+        shape: [3]
+        role: input
+      set_point_force_ENU:
+        description: >
+          External force imposed on the point.
+        unit: N
+        rows: points
+        shape: [3]
+        role: input
+      segment_force:
+        description: >
+          Force along the segment, its elastic and damping parts together as
+          they act on its two points: positive in tension.
+        unit: N
+        rows: segments
+        shape: []
+        role: output
+      pulley_rest_length:
+        description: >
+          Unstretched length on the first of the pulley's two segments.
+        unit: m
+        rows: pulleys
+        shape: []
+        role: state
+      pulley_vel:
+        description: >
+          Rate of change of `pulley_rest_length`.
+        unit: m/s
+        rows: pulleys
+        shape: []
+        role: state
+      # ----------------------------------------------------------------------
+      # TETHERS AND WINCHES
+      # ----------------------------------------------------------------------
+      tether_rest_length:
+        description: >
+          Unstretched length of the tether reeled out.
+        unit: m
+        rows: tethers
+        shape: []
+        role: state
+      tether_kite_force:
+        description: >
+          Magnitude of the tether's pull on the kite, at the end of the tether
+          away from its winch.
+        unit: N
+        rows: tethers
+        shape: []
+        role: output
+      winch_vel:
+        description: >
+          Rate of change of the `tether_rest_length` of the winch's tethers:
+          positive reeling out.
+        unit: m/s
+        rows: winches
+        shape: []
+        role: state
+      winch_acc:
+        description: >
+          Rate of change of `winch_vel`.
+        unit: m/s^2
+        rows: winches
+        shape: []
+        role: output
+      winch_force:
+        description: >
+          Magnitude of the pull of the winch's tethers on the winch: the norm of
+          the summed forces of the segments ending at its point, their drag left
+          out.
+        unit: N
+        rows: winches
+        shape: []
+        role: output
+      winch_friction_torque:
+        description: >
+          Friction torque at the motor shaft: positive where it opposes reeling
+          out.
+        unit: N*m
+        rows: winches
+        shape: []
+        role: output
+      winch_energy:
+        description: >
+          Mechanical energy the tethers have delivered to the winch since the
+          start of the run, the integral of `winch_force` times `winch_vel`:
+          rising while reeling out.
+        unit: J
+        rows: winches
+        shape: []
+        role: output
+      set_winch_torque:
+        description: >
+          Commanded motor torque at the motor shaft: positive drives reeling
+          out.
+        unit: N*m
+        rows: winches
+        shape: []
+        role: input
+      set_winch_vel:
+        description: >
+          Commanded `winch_vel`.
+        unit: m/s
+        rows: winches
+        shape: []
+        role: input
+      set_winch_force:
+        description: >
+          Commanded `winch_force`.
+        unit: N
+        rows: winches
+        shape: []
+        role: input
+      set_winch_length:
+        description: >
+          Commanded `tether_rest_length` of the winch's tethers.
+        unit: m
+        rows: winches
+        shape: []
+        role: input
+      # ----------------------------------------------------------------------
+      # BODIES
+      # ----------------------------------------------------------------------
+      body_pos_ENU:
+        description: >
+          Position of the body's origin, as the structure file places it.
+        unit: m
+        rows: bodies
+        shape: [3]
+        role: state
+      body_vel_ENU:
+        description: >
+          Velocity of the body's origin.
+        unit: m/s
+        rows: bodies
+        shape: [3]
+        role: state
+      body_acc_ENU:
+        description: >
+          Acceleration of the body's origin.
+        unit: m/s^2
+        rows: bodies
+        shape: [3]
+        role: output
+      body_Q_KA2ENU:
+        description: >
+          Rotation from the body's KA frame into the world.
+        unit: "-"
+        rows: bodies
+        shape: [4]
+        role: state
+      body_turn_rate_KA:
+        description: >
+          Angular velocity of the body relative to the world.
+        unit: rad/s
+        rows: bodies
+        shape: [3]
+        role: state
+      body_turn_acc_KA:
+        description: >
+          Rate of change of `body_turn_rate_KA`.
+        unit: rad/s^2
+        rows: bodies
+        shape: [3]
+        role: output
+      # ----------------------------------------------------------------------
+      # WINGS: THEIR FRAME
+      # ----------------------------------------------------------------------
+      wing_pos_ENU:
+        description: >
+          Position of the origin of the wing's KA frame.
+        unit: m
+        rows: wings
+        shape: [3]
+        role: state
+      wing_vel_ENU:
+        description: >
+          Velocity of the origin of the wing's KA frame.
+        unit: m/s
+        rows: wings
+        shape: [3]
+        role: state
+      wing_acc_ENU:
+        description: >
+          Acceleration of the origin of the wing's KA frame.
+        unit: m/s^2
+        rows: wings
+        shape: [3]
+        role: output
+      wing_Q_KA2ENU:
+        description: >
+          Rotation from the wing's KA frame into the world.
+        unit: "-"
+        rows: wings
+        shape: [4]
+        role: state
+      wing_turn_rate_KA:
+        description: >
+          Angular velocity of the wing's KA frame relative to the world.
+        unit: rad/s
+        rows: wings
+        shape: [3]
+        role: state
+      wing_turn_acc_KA:
+        description: >
+          Rate of change of `wing_turn_rate_KA`.
+        unit: rad/s^2
+        rows: wings
+        shape: [3]
+        role: output
+      # ----------------------------------------------------------------------
+      # WINGS: THEIR FLIGHT PATH, AS THE CONVENTIONS PAGE DEFINES ITS ANGLES
+      # ----------------------------------------------------------------------
+      wing_distance:
+        description: >
+          Straight distance from the origin of ENU to `wing_pos_ENU`.
+        unit: m
+        rows: wings
+        shape: []
+        role: state
+      wing_elevation:
+        description: >
+          Elevation of `wing_pos_ENU`: 0 at the horizon, positive up.
+        unit: rad
+        rows: wings
+        shape: []
+        role: state
+      wing_azimuth:
+        description: >
+          Azimuth of `wing_pos_ENU`: 0 at east, positive towards north.
+        unit: rad
+        rows: wings
+        shape: []
+        role: state
+      wing_azimuth_rate:
+        description: >
+          Rate of change of `wing_azimuth`.
+        unit: rad/s
+        rows: wings
+        shape: []
+        role: output
+      wing_radial_speed:
+        description: >
+          Rate of change of `wing_distance`: positive away from the origin.
+        unit: m/s
+        rows: wings
+        shape: []
+        role: state
+      wing_radial_speed_rate:
+        description: >
+          Rate of change of `wing_radial_speed`.
+        unit: m/s^2
+        rows: wings
+        shape: []
+        role: output
+      wing_tangential_speed:
+        description: >
+          Magnitude of the part of `wing_vel_ENU` normal to the line from the
+          origin.
+        unit: m/s
+        rows: wings
+        shape: []
+        role: state
+      wing_tangential_speed_rate:
+        description: >
+          Rate of change of `wing_tangential_speed`.
+        unit: m/s^2
+        rows: wings
+        shape: []
+        role: output
+      wing_course:
+        description: >
+          Direction of flight: 0 towards zenith, positive to the right seen from
+          the origin.
+        unit: rad
+        rows: wings
+        shape: []
+        role: state
+      wing_course_rate:
+        description: >
+          Rate of change of `wing_course`.
+        unit: rad/s
+        rows: wings
+        shape: []
+        role: output
+      wing_heading:
+        description: >
+          Direction the nose points, the wing's KA -x axis, measured as
+          `wing_course` is.
+        unit: rad
+        rows: wings
+        shape: []
+        role: output
+      wing_heading_rate:
+        description: >
+          Rate of change of `wing_heading`.
+        unit: rad/s
+        rows: wings
+        shape: []
+        role: output
+      set_wing_course:
+        description: >
+          Commanded `wing_course`.
+        unit: rad
+        rows: wings
+        shape: []
+        role: input
+      # ----------------------------------------------------------------------
+      # WINGS: THEIR AERODYNAMICS
+      # ----------------------------------------------------------------------
+      wing_wind_vel_ENU:
+        description: >
+          Wind velocity at the wing.
+        unit: m/s
+        rows: wings
+        shape: [3]
+        role: input
+      wing_apparent_wind_speed:
+        description: >
+          Speed of the apparent wind, the wind velocity minus the wing's own.
+        unit: m/s
+        rows: wings
+        shape: []
+        role: output
+      wing_angle_of_attack:
+        description: >
+          Angle from the chord at mid-span to the apparent wind in the KA x-z
+          plane: positive with the wind from below.
+        unit: rad
+        rows: wings
+        shape: []
+        role: output
+      wing_sideslip:
+        description: >
+          Angle of the apparent wind out of the KA x-z plane: positive with the
+          wind blowing towards +y.
+        unit: rad
+        rows: wings
+        shape: []
+        role: output
+      wing_lift_coefficient:
+        description: >
+          Aerodynamic force normal to the apparent wind in the KA x-z plane,
+          over the dynamic pressure times the wing's `projected_surface_area`.
+        unit: "-"
+        rows: wings
+        shape: []
+        role: output
+      wing_drag_coefficient:
+        description: >
+          Aerodynamic force along the apparent wind, over the same.
+        unit: "-"
+        rows: wings
+        shape: []
+        role: output
+      wing_side_force_coefficient:
+        description: >
+          Aerodynamic force normal to both lift and drag, over the same:
+          positive towards +y.
+        unit: "-"
+        rows: wings
+        shape: []
+        role: output
+      wing_aero_force_KA:
+        description: >
+          Aerodynamic force on the wing.
+        unit: N
+        rows: wings
+        shape: [3]
+        role: output
+      wing_aero_moment_KA:
+        description: >
+          Aerodynamic moment on the wing about the origin of its KA frame.
+        unit: N*m
+        rows: wings
+        shape: [3]
+        role: output
+      station_twist:
+        description: >
+          The station's local twist, as the structure file defines it: positive
+          pitching the leading edge up.
+        unit: rad
+        rows: spanwise_stations
+        shape: []
+        role: state
+      station_twist_rate:
+        description: >
+          Rate of change of `station_twist`.
+        unit: rad/s
+        rows: spanwise_stations
+        shape: []
+        role: state
+      station_flap_angle:
+        description: >
+          Deflection of the station's flap: positive with the trailing edge
+          down.
+        unit: rad
+        rows: spanwise_stations
+        shape: []
+        role: input
+      panel_circulation:
+        description: >
+          Circulation about the panel: positive where it lifts towards +z of the
+          wing's KA frame.
+        unit: m^2/s
+        rows: panels
+        shape: []
+        role: output
+      # ----------------------------------------------------------------------
+      # WINGS: THEIR CONTROL
+      # ----------------------------------------------------------------------
+      wing_steering:
+        description: >
+          Position of the steering actuator, from -1 to 1 over its range:
+          positive turns the wing to the right seen from the origin, its
+          heading rising.
+        unit: "-"
+        rows: wings
+        shape: []
+        role: state
+      wing_depower:
+        description: >
+          Position of the depower actuator, from 0 to 1 over its range: 0 fully
+          powered.
+        unit: "-"
+        rows: wings
+        shape: []
+        role: state
+      set_wing_steering:
+        description: >
+          Commanded `wing_steering`.
+        unit: "-"
+        rows: wings
+        shape: []
+        role: input
+      set_wing_depower:
+        description: >
+          Commanded `wing_depower`.
+        unit: "-"
+        rows: wings
+        shape: []
+        role: input

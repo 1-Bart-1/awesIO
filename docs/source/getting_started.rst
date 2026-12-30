@@ -93,6 +93,8 @@ Available schemas
 =================
 
 - ``system_schema.yml``: complete airborne system configurations
+- ``structure_schema.yml``: a system resolved into points, segments, bodies and tubes
+- ``state_schema.yml``: what a system does at each instant of a run, as an Arrow file
 - ``power_curves_schema.yml``: power curve datasets
 - ``wind_resource_schema.yml``: wind resource data
 - ``operational_constraints_schema.yml``: operational constraints
